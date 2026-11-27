@@ -13,6 +13,8 @@ type Existing = { id: string; name: string; email: string | null };
 
 const emptyPhone = (): Phone => ({ country_code: '+91', number: '', has_whatsapp: false });
 
+const matches = (text: string, q: string) => text.toLowerCase().includes(q.trim().toLowerCase());
+
 export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => void }) {
   const qc = useQueryClient();
   const sources = useOptions('lead_sources', 'name', 'sort_order');
@@ -35,6 +37,8 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
   const [builderIds, setBuilderIds] = useState<string[]>(lead?.lead_builders.map((x) => x.builder_id) ?? []);
   const [enquiredIds, setEnquiredIds] = useState<string[]>(lead?.lead_builders.filter((x) => x.is_enquired).map((x) => x.builder_id) ?? []);
   const locations = useOptions('locations', 'name');
+  const [builderQuery, setBuilderQuery] = useState('');
+  const [locationQuery, setLocationQuery] = useState('');
   const [locationIds, setLocationIds] = useState<string[]>(lead?.lead_locations.map((x) => x.location_id) ?? []);
   const [quality, setQuality] = useState<Quality>(lead?.quality ?? 'warm');
   const [remarks, setRemarks] = useState(lead?.remarks ?? '');
@@ -288,8 +292,16 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
         <div>
           <span className={label}>Allocated Builders</span>
           <p className="mb-2 text-xs text-slate-500">Select every builder for this lead, then star the ones the lead enquired about.</p>
+          <input
+            type="search"
+            value={builderQuery}
+            onChange={(e) => setBuilderQuery(e.target.value)}
+            placeholder="Search…"
+            aria-label="Search builders"
+            className="mb-2 w-40 rounded-md border border-slate-300 px-2 py-0.5 text-xs"
+          />
           <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto">
-            {builders.map((b) => {
+            {builders.filter((b) => matches(b.label, builderQuery)).map((b) => {
               const on = builderIds.includes(b.value);
               const enquired = enquiredIds.includes(b.value);
               return (
@@ -318,13 +330,22 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
                 </span>
               );
             })}
+            {builders.length > 0 && !builders.some((b) => matches(b.label, builderQuery)) && <p className="text-sm text-slate-500">No matches.</p>}
             {builders.length === 0 && <p className="text-sm text-slate-500">No builders yet. Add them under Admin → Builders.</p>}
           </div>
         </div>
         <div>
           <span className={label}>Preferred locations</span>
+          <input
+            type="search"
+            value={locationQuery}
+            onChange={(e) => setLocationQuery(e.target.value)}
+            placeholder="Search…"
+            aria-label="Search locations"
+            className="mb-2 w-40 rounded-md border border-slate-300 px-2 py-0.5 text-xs"
+          />
           <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto">
-            {locations.map((l) => {
+            {locations.filter((l) => matches(l.label, locationQuery)).map((l) => {
               const on = locationIds.includes(l.value);
               return (
                 <label key={l.value} className={`cursor-pointer rounded-full border px-3 py-1 text-sm ${on ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-slate-300'}`}>
@@ -338,6 +359,7 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
                 </label>
               );
             })}
+            {locations.length > 0 && !locations.some((l) => matches(l.label, locationQuery)) && <p className="text-sm text-slate-500">No matches.</p>}
             {locations.length === 0 && <p className="text-sm text-slate-500">No locations yet. Add them under Admin → Locations.</p>}
           </div>
         </div>
