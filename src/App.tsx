@@ -6,6 +6,7 @@ import { RequireAuth } from './features/auth/RequireAuth';
 import { AppLayout } from './components/AppLayout';
 import { RequireRole } from './features/auth/RequireRole';
 import { AuditPage } from './features/admin/AuditPage';
+import { LeadImportPage } from './features/leads/import/LeadImportPage';
 import { LeadsPage } from './features/leads/LeadsPage';
 import { LeadDetailPage } from './features/leads/LeadDetailPage';
 import { TasksPage } from './features/tasks/TasksPage';
@@ -43,6 +44,7 @@ export default function App() {
                 <Route element={<RequireRole roles={['admin', 'editor']} />}>
                   <Route path="/admin/inventory-sheet" element={<InventorySheetPage />} />
                   <Route path="/admin/import" element={<ImportPage />} />
+                  <Route path="/leads/import" element={<LeadImportPage />} />
                   <Route path="/admin/projects" element={<ProjectsPage />} />
                   <Route path="/admin/types" element={<TypesPage />} />
                   <Route path="/admin/builders" element={<BuildersPage />} />

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, MessageCircle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, MessageCircle, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { canEditLeads, useAuth } from '../auth/AuthProvider';
 import { field, friendlyError } from '../admin/ResourcePage';
 import { useOptions } from '../admin/useOptions';
 import { BuilderList } from './BuilderList';
 import { LeadForm } from './LeadForm';
+import { downloadSample } from './import/download';
 import { AssigneeSelect } from './AssigneeSelect';
 import { useArchiveLead } from './useArchiveLead';
 import { assigneeName, useAssignees } from './useAssignees';
@@ -99,9 +100,22 @@ export function LeadsPage() {
           </p>
         </div>
         {canWrite && (
-          <button onClick={() => setEditing('new')} className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
-            <Plus className="size-4" /> Add lead
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {isStaff && (
+              <div className="mr-2 flex gap-3 text-sm text-indigo-600">
+                <button onClick={downloadSample} className="hover:underline">Sample CSV</button>
+                <Link to="/leads/import" className="hover:underline">Import guide</Link>
+              </div>
+            )}
+            {isStaff && (
+              <Link to="/leads/import" className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ring-1 ring-slate-300 hover:bg-slate-50">
+                <Upload className="size-4" /> Import CSV
+              </Link>
+            )}
+            <button onClick={() => setEditing('new')} className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+              <Plus className="size-4" /> Add lead
+            </button>
+          </div>
         )}
       </div>
 
