@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { fetchAll } from '../../lib/fetchAll';
 import { field, friendlyError } from '../admin/ResourcePage';
 import { useOptions } from '../admin/useOptions';
 import { toLocalInput, type Task } from './types';
@@ -20,12 +21,13 @@ export function TaskForm({ fixedLeadId, task, onClose }: { fixedLeadId?: string;
     queryKey: ['task-lead-options'],
     enabled: !fixedLeadId,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await fetchAll((from, to) => supabase
         .from('leads')
         .select('id, contacts(name, contact_phones(country_code, number))')
         .is('archived_at', null)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to));
       return data as unknown as LeadOption[];
     },
   });

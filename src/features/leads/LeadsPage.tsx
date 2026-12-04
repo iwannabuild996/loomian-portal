@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, MessageCircle, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { fetchAll } from '../../lib/fetchAll';
 import { canEditLeads, useAuth } from '../auth/AuthProvider';
 import { field, friendlyError } from '../admin/ResourcePage';
 import { useOptions } from '../admin/useOptions';
@@ -46,13 +47,14 @@ export function LeadsPage() {
   const { data = [], isLoading, error } = useQuery({
     queryKey: ['leads'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const data = await fetchAll((from, to) => supabase
         .from('leads')
         .select('*, contacts(name, email, contact_phones(id, country_code, number, has_whatsapp)), lead_source_links(lead_source_id, lead_sources(name)), lead_statuses(name), lead_assignees(profile_id, profiles(full_name, email)), lead_status_log(note), lead_builders(builder_id, is_enquired, builders(name)), lead_locations(location_id, locations(name))')
         .order('created_at', { ascending: false })
+        .order('id') // imported leads share one created_at
         .order('changed_at', { referencedTable: 'lead_status_log', ascending: false })
-        .limit(1, { referencedTable: 'lead_status_log' });
-      if (error) throw error;
+        .limit(1, { referencedTable: 'lead_status_log' })
+        .range(from, to));
       return data as unknown as Lead[];
     },
   });

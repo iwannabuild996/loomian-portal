@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Pause, Play, type LucideIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { fetchAll } from '../../lib/fetchAll';
 import { field } from '../admin/ResourcePage';
 import {
   CALL_STATUS_LABEL, CALL_TYPE_LABEL, formatDuration, formatSize, formatWhen, RECORDING_BUCKET,
@@ -24,10 +25,9 @@ function useKnownNumbers() {
   return useQuery({
     queryKey: ['call-known-numbers'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('contact_phones').select('phone_e164, contacts(name, leads(id))');
-      if (error) throw error;
+      const data = await fetchAll((from, to) => supabase.from('contact_phones').select('phone_e164, contacts(name, leads(id))').order('phone_e164').range(from, to));
       const map = new Map<string, Known>();
-      for (const r of (data ?? []) as unknown as { phone_e164: string; contacts: { name: string; leads: { id: string }[] } | null }[]) {
+      for (const r of data as unknown as { phone_e164: string; contacts: { name: string; leads: { id: string }[] } | null }[]) {
         if (r.contacts) map.set(r.phone_e164, { name: r.contacts.name, leadId: r.contacts.leads?.[0]?.id ?? null });
       }
       return map;
