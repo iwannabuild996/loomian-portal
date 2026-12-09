@@ -49,7 +49,7 @@ export function LeadImportPage() {
     },
   });
 
-  const lookups: Lookups | null = useMemo(() => (options && assignees.length ? { ...options, assignees } : null), [options, assignees]);
+  const lookups: Lookups | null = useMemo(() => (options && assignees.length ? { ...options, assignees: assignees.filter((a) => !a.disabled) } : null), [options, assignees]);
   const plan = useMemo(
     () => (file && lookups ? buildPlan(file.table, lookups, { sourceIds, assigneeIds }) : null),
     [file, lookups, sourceIds, assigneeIds],

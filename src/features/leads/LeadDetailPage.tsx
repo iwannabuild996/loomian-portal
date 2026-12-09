@@ -15,8 +15,7 @@ import { LeadForm } from './LeadForm';
 import { AssigneeSelect } from './AssigneeSelect';
 import { useArchiveLead } from './useArchiveLead';
 import { StatusLogForm } from './StatusLogForm';
-import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, type Lead, type StatusLogEntry } from './types';
-import { QUALITY_TONE } from './LeadsPage';
+import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, QUALITY_TONE, type Lead, type StatusLogEntry } from './types';
 
 const SELECT =
   '*, contacts(name, email, contact_phones(id, country_code, number, has_whatsapp)), lead_source_links(lead_source_id, lead_sources(name)), lead_statuses(name), lead_assignees(profile_id, profiles(full_name, email)), lead_builders(builder_id, is_enquired, builders(name)), lead_locations(location_id, locations(name))';

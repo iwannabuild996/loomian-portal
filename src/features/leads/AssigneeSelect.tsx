@@ -24,7 +24,7 @@ export function AssigneeSelect({ leadId, value, compact = false }: { leadId: str
   });
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <AssigneePicker value={value} onChange={(next) => assign.mutate(next)} disabled={assign.isPending} compact={compact} />
       {assign.error && <p role="alert" className="mt-1 text-xs text-red-600">{friendlyError(assign.error)}</p>}
     </div>

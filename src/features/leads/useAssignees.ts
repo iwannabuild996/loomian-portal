@@ -12,11 +12,11 @@ export function useAssignees(enabled = true) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, email, role')
+        .select('id, full_name, email, role, disabled')
         .in('role', ['sales', 'admin', 'editor'])
         .order('full_name');
       if (error) throw error;
-      return data as { id: string; full_name: string | null; email: string | null; role: string }[];
+      return data as { id: string; full_name: string | null; email: string | null; role: string; disabled: boolean }[];
     },
   });
   return data;

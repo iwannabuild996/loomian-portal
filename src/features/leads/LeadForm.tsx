@@ -128,8 +128,8 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
   const label = 'mb-1 block text-sm font-medium';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <form onSubmit={onSubmit} className="max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 sm:p-4">
+      <form onSubmit={onSubmit} className="h-dvh w-full max-w-xl space-y-4 overflow-y-auto bg-white p-4 shadow-xl sm:h-auto sm:max-h-[90vh] sm:rounded-2xl sm:p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{lead ? 'Edit lead' : 'Add lead'}</h2>
           <button type="button" aria-label="Close" onClick={onClose}><X className="size-5" /></button>
@@ -139,10 +139,10 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
           <span className={label}>Phone numbers <span className="text-red-600">*</span></span>
           <div className="space-y-2">
             {phones.map((p, i) => (
-              <div key={i} className="flex items-center gap-2">
+              <div key={i} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 <select
                   aria-label="Country code"
-                  className={`${field} !w-36 shrink-0`}
+                  className={`${field} !w-28 shrink-0 sm:!w-36`}
                   value={p.country_code}
                   onChange={(e) => patchPhone(i, { country_code: e.target.value })}
                 >
@@ -152,7 +152,7 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
                 <input
                   aria-label="Phone number"
                   inputMode="numeric"
-                  className={field}
+                  className={`${field} min-w-0 flex-1`}
                   value={p.number}
                   onChange={(e) => patchPhone(i, { number: normalizeNumber(e.target.value) })}
                   onBlur={() => checkPhone(p)}
@@ -191,7 +191,7 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
           <label htmlFor="lead-enquiry" className={label}>Enquiry</label>
           <textarea id="lead-enquiry" rows={3} className={field} value={enquiry} onChange={(e) => setEnquiry(e.target.value)} />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <span className={label}>Lead source</span>
             <div className="flex flex-wrap gap-2">
@@ -373,7 +373,7 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
         </div>
 
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="sticky -bottom-4 -mx-4 !-mb-4 flex justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:static sm:m-0 sm:border-0 sm:p-0">
           <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm hover:bg-slate-100">Cancel</button>
           <button disabled={save.isPending} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
             {save.isPending ? 'Saving…' : 'Save'}

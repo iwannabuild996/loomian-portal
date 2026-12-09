@@ -2,6 +2,12 @@ export type Quality = 'hot' | 'warm' | 'cold';
 
 export const QUALITY_LABEL: Record<Quality, string> = { hot: 'Hot', warm: 'Warm', cold: 'Cold' };
 
+export const QUALITY_TONE: Record<Quality, string> = {
+  hot: 'bg-red-100 text-red-700',
+  warm: 'bg-amber-100 text-amber-700',
+  cold: 'bg-sky-100 text-sky-700',
+};
+
 export type ProjectType = 'apartment' | 'villa' | 'commercial_land' | 'residential_land' | 'agricultural_land' | 'building' | 'office_space' | 'coworking';
 
 export const PROJECT_TYPE_LABEL: Record<ProjectType, string> = {

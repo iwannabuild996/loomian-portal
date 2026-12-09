@@ -1,25 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, MessageCircle, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, MessageCircle, Pencil, Plus, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { fetchAll } from '../../lib/fetchAll';
 import { canEditLeads, useAuth } from '../auth/AuthProvider';
 import { field, friendlyError } from '../admin/ResourcePage';
 import { useOptions } from '../admin/useOptions';
 import { BuilderList } from './BuilderList';
+import { LeadCard } from './LeadCard';
 import { LeadForm } from './LeadForm';
 import { downloadSample } from './import/download';
 import { AssigneeSelect } from './AssigneeSelect';
 import { useArchiveLead } from './useArchiveLead';
 import { assigneeName, useAssignees } from './useAssignees';
-import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, type Lead, type ProjectType, type Quality } from './types';
-
-export const QUALITY_TONE: Record<Quality, string> = {
-  hot: 'bg-red-100 text-red-700',
-  warm: 'bg-amber-100 text-amber-700',
-  cold: 'bg-sky-100 text-sky-700',
-};
+import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, QUALITY_TONE, type Lead, type ProjectType, type Quality } from './types';
 
 const PAGE_SIZES = [10, 25, 50, 100, 200];
 
@@ -43,6 +38,9 @@ export function LeadsPage() {
   const [type, setType] = useState('');
   const [pageSize, setPageSize] = useState(25);
   const [page, setPage] = useState(1);
+  // Phones only: the filter dropdowns stay folded away so the leads are visible without scrolling.
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilters = [status, quality, source, assignee, type].filter(Boolean).length;
 
   const { data = [], isLoading, error } = useQuery({
     queryKey: ['leads'],
@@ -91,6 +89,35 @@ export function LeadsPage() {
   const current = Math.min(page, pages);
   const start = (current - 1) * pageSize;
   const pageRows = rows.slice(start, start + pageSize);
+  const goToPage = (next: number) => {
+    setPage(next);
+    window.scrollTo({ top: 0 });
+  };
+
+  const actions = (l: Lead) =>
+    canWrite && (
+      <div className="flex justify-end gap-1">
+        <button aria-label="Edit lead" onClick={() => setEditing(l)} className="rounded p-2.5 text-slate-500 hover:bg-slate-200 lg:p-1.5"><Pencil className="size-4" /></button>
+        <button
+          aria-label={l.archived_at ? 'Restore lead' : 'Archive lead'}
+          title={l.archived_at ? 'Restore to active leads' : 'Archive'}
+          disabled={archive.isPending}
+          onClick={() => archive.mutate({ id: l.id, archive: !l.archived_at })}
+          className="rounded p-2.5 text-slate-500 hover:bg-slate-200 disabled:opacity-50 lg:p-1.5"
+        >
+          {l.archived_at ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
+        </button>
+        {isStaff && (
+          <button
+            aria-label="Delete lead"
+            onClick={() => window.confirm('Delete this lead? The contact and phone numbers are kept.') && del.mutate(l)}
+            className="rounded p-2.5 text-red-600 hover:bg-red-50 lg:p-1.5"
+          >
+            <Trash2 className="size-4" />
+          </button>
+        )}
+      </div>
+    );
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -104,7 +131,7 @@ export function LeadsPage() {
         {canWrite && (
           <div className="flex flex-wrap items-center gap-2">
             {isStaff && (
-              <div className="mr-2 flex gap-3 text-sm text-indigo-600">
+              <div className="order-last flex w-full gap-4 text-sm text-indigo-600 sm:order-none sm:mr-2 sm:w-auto sm:gap-3">
                 <button onClick={downloadSample} className="hover:underline">Sample CSV</button>
                 <Link to="/leads/import" className="hover:underline">Import guide</Link>
               </div>
@@ -129,31 +156,43 @@ export function LeadsPage() {
         ))}
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <input className={`${field} col-span-2 sm:col-span-1`} placeholder="Search name or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select aria-label="Status" className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All statuses</option>
-          {statuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
-        <select aria-label="Quality" className={field} value={quality} onChange={(e) => setQuality(e.target.value)}>
-          <option value="">All quality</option>
-          {(Object.keys(QUALITY_LABEL) as Quality[]).map((q) => <option key={q} value={q}>{QUALITY_LABEL[q]}</option>)}
-        </select>
-        <select aria-label="Source" className={field} value={source} onChange={(e) => setSource(e.target.value)}>
-          <option value="">All sources</option>
-          {sources.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
-        {isStaff && (
-          <select aria-label="Assigned to" className={field} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-            <option value="">All assignees</option>
-            <option value="none">Unassigned</option>
-            {assignees.map((a) => <option key={a.id} value={a.id}>{assigneeName(a)}</option>)}
+      <div className="mb-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="flex gap-2">
+          <input type="search" className={`${field} min-w-0 flex-1`} placeholder="Search name or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <button
+            type="button"
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters((v) => !v)}
+            className="flex shrink-0 items-center gap-2 rounded-lg bg-white px-3 text-sm font-medium ring-1 ring-slate-300 sm:hidden"
+          >
+            <SlidersHorizontal className="size-4" /> Filters{activeFilters > 0 && ` (${activeFilters})`}
+          </button>
+        </div>
+        <div className={`${showFilters ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:contents`}>
+          <select aria-label="Status" className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">All statuses</option>
+            {statuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
-        )}
-        <select aria-label="Project type" className={field} value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">All types</option>
-          {(Object.keys(PROJECT_TYPE_LABEL) as ProjectType[]).map((t) => <option key={t} value={t}>{PROJECT_TYPE_LABEL[t]}</option>)}
-        </select>
+          <select aria-label="Quality" className={field} value={quality} onChange={(e) => setQuality(e.target.value)}>
+            <option value="">All quality</option>
+            {(Object.keys(QUALITY_LABEL) as Quality[]).map((q) => <option key={q} value={q}>{QUALITY_LABEL[q]}</option>)}
+          </select>
+          <select aria-label="Source" className={field} value={source} onChange={(e) => setSource(e.target.value)}>
+            <option value="">All sources</option>
+            {sources.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+          {isStaff && (
+            <select aria-label="Assigned to" className={field} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+              <option value="">All assignees</option>
+              <option value="none">Unassigned</option>
+              {assignees.map((a) => <option key={a.id} value={a.id}>{assigneeName(a)}</option>)}
+            </select>
+          )}
+          <select aria-label="Project type" className={field} value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="">All types</option>
+            {(Object.keys(PROJECT_TYPE_LABEL) as ProjectType[]).map((t) => <option key={t} value={t}>{PROJECT_TYPE_LABEL[t]}</option>)}
+          </select>
+        </div>
       </div>
 
       {isLoading && <p className="text-slate-500">Loading…</p>}
@@ -161,7 +200,13 @@ export function LeadsPage() {
       {archive.error && <p role="alert" className="mb-3 text-sm text-red-600">{friendlyError(archive.error)}</p>}
       {del.error && <p role="alert" className="mb-3 text-sm text-red-600">Delete failed: {friendlyError(del.error)}</p>}
 
-      <div className="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+      <ul className="grid gap-2.5 md:grid-cols-2 lg:hidden">
+        {pageRows.map((l) => (
+          <LeadCard key={l.id} lead={l} isStaff={isStaff} actions={actions(l)} />
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200 lg:block">
         <table className="w-full border-collapse text-sm">
           <thead className="bg-slate-100">
             <tr>
@@ -206,37 +251,13 @@ export function LeadsPage() {
                 <td className="px-4 py-2.5">{l.lead_source_links.length ? l.lead_source_links.map((x) => x.lead_sources?.name).filter(Boolean).join(', ') : '—'}</td>
                 {isStaff && <td className="whitespace-nowrap px-4 py-2.5"><AssigneeSelect leadId={l.id} value={l.lead_assignees.map((x) => x.profile_id)} compact /></td>}
                 <td className="whitespace-nowrap px-4 py-2.5 text-slate-500">{new Date(l.created_at).toLocaleDateString()}</td>
-                {canWrite && (
-                  <td className="px-4 py-2.5">
-                    <div className="flex justify-end gap-1">
-                      <button aria-label="Edit lead" onClick={() => setEditing(l)} className="rounded p-1.5 text-slate-500 hover:bg-slate-200"><Pencil className="size-4" /></button>
-                      <button
-                        aria-label={l.archived_at ? 'Restore lead' : 'Archive lead'}
-                        title={l.archived_at ? 'Restore to active leads' : 'Archive'}
-                        disabled={archive.isPending}
-                        onClick={() => archive.mutate({ id: l.id, archive: !l.archived_at })}
-                        className="rounded p-1.5 text-slate-500 hover:bg-slate-200 disabled:opacity-50"
-                      >
-                        {l.archived_at ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
-                      </button>
-                      {isStaff && (
-                        <button
-                          aria-label="Delete lead"
-                          onClick={() => window.confirm('Delete this lead? The contact and phone numbers are kept.') && del.mutate(l)}
-                          className="rounded p-1.5 text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                )}
+                {canWrite && <td className="px-4 py-2.5">{actions(l)}</td>}
               </tr>
             ))}
           </tbody>
         </table>
-        {!isLoading && rows.length === 0 && <p className="p-6 text-center text-slate-500">{tab === 'archived' ? 'No archived leads.' : 'No leads found.'}</p>}
       </div>
+      {!isLoading && rows.length === 0 && <p className="p-6 text-center text-slate-500">{tab === 'archived' ? 'No archived leads.' : 'No leads found.'}</p>}
 
       {rows.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
@@ -249,9 +270,9 @@ export function LeadsPage() {
               </select>
             </label>
             <div className="flex items-center gap-1">
-              <button aria-label="Previous page" disabled={current <= 1} onClick={() => setPage(current - 1)} className="rounded p-1.5 hover:bg-slate-200 disabled:opacity-40 disabled:hover:bg-transparent"><ChevronLeft className="size-4" /></button>
+              <button aria-label="Previous page" disabled={current <= 1} onClick={() => goToPage(current - 1)} className="rounded p-2.5 hover:bg-slate-200 lg:p-1.5 disabled:opacity-40 disabled:hover:bg-transparent"><ChevronLeft className="size-4" /></button>
               <span className="px-1">Page {current} of {pages}</span>
-              <button aria-label="Next page" disabled={current >= pages} onClick={() => setPage(current + 1)} className="rounded p-1.5 hover:bg-slate-200 disabled:opacity-40 disabled:hover:bg-transparent"><ChevronRight className="size-4" /></button>
+              <button aria-label="Next page" disabled={current >= pages} onClick={() => goToPage(current + 1)} className="rounded p-2.5 hover:bg-slate-200 lg:p-1.5 disabled:opacity-40 disabled:hover:bg-transparent"><ChevronRight className="size-4" /></button>
             </div>
           </div>
         </div>
