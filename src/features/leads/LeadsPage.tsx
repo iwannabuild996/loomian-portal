@@ -211,7 +211,7 @@ export function LeadsPage() {
         <table className="w-full border-collapse text-sm">
           <thead className="bg-slate-100">
             <tr>
-              {['Name', 'Phone', 'Enquiry', 'Status', 'Requirement', 'Allocated Builders', 'Type', 'Category', 'Project status', 'Locations', 'Budget', 'Quality', 'Source', ...(isStaff ? ['Assigned to'] : []), 'Added'].map((h) => (
+              {['Name', 'Phone', 'Enquiry', 'Status', 'Requirement', 'Allocated Builders', 'Type', 'Kind', 'Looking For', 'Locations', 'Budget', 'Quality', 'Source', ...(isStaff ? ['Assigned to'] : []), 'Added'].map((h) => (
                 <th key={h} className="whitespace-nowrap px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{h}</th>
               ))}
               {canWrite && <th className="w-32 px-4 py-2.5" />}

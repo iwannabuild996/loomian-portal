@@ -12,8 +12,8 @@ export function LeadCard({ lead: l, isStaff, actions }: { lead: Lead; isStaff: b
   const details: [string, ReactNode][] = [
     ['Budget', l.budget_min_lakhs == null && l.budget_max_lakhs == null ? '' : formatBudget(l.budget_min_lakhs, l.budget_max_lakhs)],
     ['Type', l.project_types.map((t) => PROJECT_TYPE_LABEL[t]).join(', ')],
-    ['Category', l.categories.map((c) => CATEGORY_LABEL[c]).join(', ')],
-    ['Project status', l.completion_types.map((c) => COMPLETION_LABEL[c]).join(', ')],
+    ['Kind', l.categories.map((c) => CATEGORY_LABEL[c]).join(', ')],
+    ['Looking For', l.completion_types.map((c) => COMPLETION_LABEL[c]).join(', ')],
     ['Locations', l.lead_locations.map((x) => x.locations?.name).filter(Boolean).join(', ')],
     ['Builders', l.lead_builders.some((x) => x.builders?.name) && <BuilderList builders={l.lead_builders} />],
     ['Source', l.lead_source_links.map((x) => x.lead_sources?.name).filter(Boolean).join(', ')],

@@ -305,8 +305,8 @@ export function LeadDetailPage() {
           <dl className="grid gap-4 sm:grid-cols-2">
             <Item label="Lead source">{lead.lead_source_links.map((x) => x.lead_sources?.name).filter(Boolean).join(', ')}</Item>
             <Item label="Project type">{lead.project_types.map((t) => PROJECT_TYPE_LABEL[t]).join(', ')}</Item>
-            <Item label="Category">{lead.categories.map((c) => CATEGORY_LABEL[c]).join(', ')}</Item>
-            <Item label="Project status">{lead.completion_types.map((c) => COMPLETION_LABEL[c]).join(', ')}</Item>
+            <Item label="Kind">{lead.categories.map((c) => CATEGORY_LABEL[c]).join(', ')}</Item>
+            <Item label="Looking For">{lead.completion_types.map((c) => COMPLETION_LABEL[c]).join(', ')}</Item>
             <Item label="Budget">{formatBudget(lead.budget_min_lakhs, lead.budget_max_lakhs) === '—' ? null : formatBudget(lead.budget_min_lakhs, lead.budget_max_lakhs)}</Item>
             <Item label="Allocated Builders">{lead.lead_builders.length ? <BuilderList builders={lead.lead_builders} /> : null}</Item>
             <Item label="Preferred locations">{locations}</Item>

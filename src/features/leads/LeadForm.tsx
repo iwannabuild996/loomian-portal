@@ -231,7 +231,7 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
             </div>
           </div>
           <div>
-            <span className={label}>Category</span>
+            <span className={label}>Kind</span>
             <div className="flex gap-2">
               {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => {
                 const on = categories.includes(c);
@@ -250,7 +250,7 @@ export function LeadForm({ lead, onClose }: { lead: Lead | null; onClose: () => 
             </div>
           </div>
           <div>
-            <span className={label}>Project status</span>
+            <span className={label}>Looking For</span>
             <div className="flex flex-wrap gap-2">
               {(Object.keys(COMPLETION_LABEL) as CompletionType[]).map((c) => {
                 const on = completionTypes.includes(c);
