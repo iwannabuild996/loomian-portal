@@ -8,6 +8,7 @@ import { canEditLeads, useAuth } from '../auth/AuthProvider';
 import { field, friendlyError } from '../admin/ResourcePage';
 import { useOptions } from '../admin/useOptions';
 import { BuilderList } from './BuilderList';
+import { LastStatusUpdate } from './LastStatusUpdate';
 import { LeadCard } from './LeadCard';
 import { LeadForm } from './LeadForm';
 import { downloadSample } from './import/download';
@@ -47,7 +48,7 @@ export function LeadsPage() {
     queryFn: async () => {
       const data = await fetchAll((from, to) => supabase
         .from('leads')
-        .select('*, contacts(name, email, contact_phones(id, country_code, number, has_whatsapp)), lead_source_links(lead_source_id, lead_sources(name)), lead_statuses(name), lead_assignees(profile_id, profiles(full_name, email)), lead_status_log(note), lead_builders(builder_id, is_enquired, builders(name)), lead_locations(location_id, locations(name))')
+        .select('*, contacts(name, email, contact_phones(id, country_code, number, has_whatsapp)), lead_source_links(lead_source_id, lead_sources(name)), lead_statuses(name), lead_assignees(profile_id, profiles(full_name, email)), lead_status_log(from_status, to_status, note, changed_at, profiles(full_name, email)), lead_builders(builder_id, is_enquired, builders(name)), lead_locations(location_id, locations(name))')
         .order('created_at', { ascending: false })
         .order('id') // imported leads share one created_at
         .order('changed_at', { referencedTable: 'lead_status_log', ascending: false })
@@ -234,7 +235,9 @@ export function LeadsPage() {
                 <td className="px-4 py-2.5"><span className="line-clamp-2 min-w-40 text-slate-600">{l.enquiry ?? '—'}</span></td>
                 <td className="px-4 py-2.5">
                   <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{l.lead_statuses?.name}</span>
-                  {l.lead_status_log?.[0]?.note && <span className="mt-1 line-clamp-2 min-w-40 text-slate-600">{l.lead_status_log[0].note}</span>}
+                  <div className="mt-1 min-w-48">
+                    <LastStatusUpdate entry={l.lead_status_log?.[0]} />
+                  </div>
                 </td>
                 <td className="px-4 py-2.5"><span className="line-clamp-2 min-w-40 text-slate-600">{l.requirement ?? '—'}</span></td>
                 <td className="px-4 py-2.5"><BuilderList builders={l.lead_builders} /></td>

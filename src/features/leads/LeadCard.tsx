@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { MessageCircle, Phone } from 'lucide-react';
 import { AssigneeSelect } from './AssigneeSelect';
 import { BuilderList } from './BuilderList';
+import { LastStatusUpdate } from './LastStatusUpdate';
 import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, QUALITY_TONE, type Lead } from './types';
 
 /** One lead on phones and tablets, where the desktop table is too wide to use. Empty details are left out. */
 export function LeadCard({ lead: l, isStaff, actions }: { lead: Lead; isStaff: boolean; actions: ReactNode }) {
-  const note = l.lead_status_log?.[0]?.note;
+  const update = l.lead_status_log?.[0];
   const details: [string, ReactNode][] = [
     ['Budget', l.budget_min_lakhs == null && l.budget_max_lakhs == null ? '' : formatBudget(l.budget_min_lakhs, l.budget_max_lakhs)],
     ['Type', l.project_types.map((t) => PROJECT_TYPE_LABEL[t]).join(', ')],
@@ -51,7 +52,11 @@ export function LeadCard({ lead: l, isStaff, actions }: { lead: Lead; isStaff: b
         </div>
       ))}
 
-      {note && <p className="line-clamp-2 break-words rounded-lg bg-slate-50 px-2 py-1.5 text-slate-600">{note}</p>}
+      {update && (update.from_status || update.note) && (
+        <div className="rounded-lg bg-slate-50 px-2 py-1.5">
+          <LastStatusUpdate entry={update} />
+        </div>
+      )}
 
       {[['Enquiry', l.enquiry], ['Requirement', l.requirement]].map(
         ([name, text]) =>
