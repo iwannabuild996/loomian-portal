@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, MessageCircle, Pencil, Plus, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { fetchAll } from '../../lib/fetchAll';
@@ -26,19 +26,29 @@ export function LeadsPage() {
   // Sales users only ever receive their own leads, so assignment columns/filters are for staff.
   const isStaff = role === 'admin' || role === 'editor';
   const assignees = useAssignees(isStaff);
-  const [assignee, setAssignee] = useState('');
-  const [tab, setTab] = useState<'active' | 'archived'>('active');
+  // Tab, search, filters and paging live in the URL, so they survive opening a lead and coming back.
+  const [params, setParams] = useSearchParams();
+  const setParam = (key: string, value: string) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value) next.set(key, value);
+      else next.delete(key);
+      if (key !== 'page') next.delete('page'); // a new filter starts from the first page
+      return next;
+    }, { replace: true });
+  const tab = params.get('tab') === 'archived' ? 'archived' : 'active';
+  const search = params.get('q') ?? '';
+  const status = params.get('status') ?? '';
+  const quality = params.get('quality') ?? '';
+  const source = params.get('source') ?? '';
+  const assignee = params.get('assignee') ?? '';
+  const type = params.get('type') ?? '';
+  const pageSize = PAGE_SIZES.find((n) => n === Number(params.get('size'))) ?? 25;
+  const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
   const archive = useArchiveLead();
   const sources = useOptions('lead_sources', 'name', 'sort_order');
   const [editing, setEditing] = useState<Lead | 'new' | null>(null);
-  const [search, setSearch] = useState('');
-  const [quality, setQuality] = useState('');
-  const [source, setSource] = useState('');
-  const [status, setStatus] = useState('');
   const statuses = useOptions('lead_statuses', 'name', 'sort_order');
-  const [type, setType] = useState('');
-  const [pageSize, setPageSize] = useState(25);
-  const [page, setPage] = useState(1);
   // Phones only: the filter dropdowns stay folded away so the leads are visible without scrolling.
   const [showFilters, setShowFilters] = useState(false);
   const activeFilters = [status, quality, source, assignee, type].filter(Boolean).length;
@@ -84,14 +94,12 @@ export function LeadsPage() {
     );
   }, [data, tab, search, quality, source, status, type, assignee]);
 
-  useEffect(() => setPage(1), [tab, search, quality, source, status, type, assignee, pageSize]);
-
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const current = Math.min(page, pages);
   const start = (current - 1) * pageSize;
   const pageRows = rows.slice(start, start + pageSize);
   const goToPage = (next: number) => {
-    setPage(next);
+    setParam('page', next > 1 ? String(next) : '');
     window.scrollTo({ top: 0 });
   };
 
@@ -151,7 +159,7 @@ export function LeadsPage() {
 
       <div className="mb-4 flex w-fit rounded-lg bg-slate-100 p-1 text-sm">
         {([['active', 'Active', data.filter((l) => !l.archived_at).length], ['archived', 'Archived', data.filter((l) => l.archived_at).length]] as const).map(([key, text, count]) => (
-          <button key={key} onClick={() => setTab(key)} className={`rounded-md px-3 py-1 font-medium ${tab === key ? 'bg-white shadow-sm' : 'text-slate-500'}`}>
+          <button key={key} onClick={() => setParam('tab', key === 'archived' ? key : '')} className={`rounded-md px-3 py-1 font-medium ${tab === key ? 'bg-white shadow-sm' : 'text-slate-500'}`}>
             {text} <span className="text-slate-400">{count}</span>
           </button>
         ))}
@@ -159,7 +167,7 @@ export function LeadsPage() {
 
       <div className="mb-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
         <div className="flex gap-2">
-          <input type="search" className={`${field} min-w-0 flex-1`} placeholder="Search name or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" className={`${field} min-w-0 flex-1`} placeholder="Search name or phone" value={search} onChange={(e) => setParam('q', e.target.value)} />
           <button
             type="button"
             aria-expanded={showFilters}
@@ -170,26 +178,26 @@ export function LeadsPage() {
           </button>
         </div>
         <div className={`${showFilters ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:contents`}>
-          <select aria-label="Status" className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select aria-label="Status" className={field} value={status} onChange={(e) => setParam('status', e.target.value)}>
             <option value="">All statuses</option>
             {statuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
-          <select aria-label="Quality" className={field} value={quality} onChange={(e) => setQuality(e.target.value)}>
+          <select aria-label="Quality" className={field} value={quality} onChange={(e) => setParam('quality', e.target.value)}>
             <option value="">All quality</option>
             {(Object.keys(QUALITY_LABEL) as Quality[]).map((q) => <option key={q} value={q}>{QUALITY_LABEL[q]}</option>)}
           </select>
-          <select aria-label="Source" className={field} value={source} onChange={(e) => setSource(e.target.value)}>
+          <select aria-label="Source" className={field} value={source} onChange={(e) => setParam('source', e.target.value)}>
             <option value="">All sources</option>
             {sources.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
           {isStaff && (
-            <select aria-label="Assigned to" className={field} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+            <select aria-label="Assigned to" className={field} value={assignee} onChange={(e) => setParam('assignee', e.target.value)}>
               <option value="">All assignees</option>
               <option value="none">Unassigned</option>
               {assignees.map((a) => <option key={a.id} value={a.id}>{assigneeName(a)}</option>)}
             </select>
           )}
-          <select aria-label="Project type" className={field} value={type} onChange={(e) => setType(e.target.value)}>
+          <select aria-label="Project type" className={field} value={type} onChange={(e) => setParam('type', e.target.value)}>
             <option value="">All types</option>
             {(Object.keys(PROJECT_TYPE_LABEL) as ProjectType[]).map((t) => <option key={t} value={t}>{PROJECT_TYPE_LABEL[t]}</option>)}
           </select>
@@ -268,7 +276,7 @@ export function LeadsPage() {
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2">
               Per page
-              <select aria-label="Leads per page" className={`${field} !w-auto`} value={pageSize} onChange={(e) => setPageSize(Number(e.target.value))}>
+              <select aria-label="Leads per page" className={`${field} !w-auto`} value={pageSize} onChange={(e) => setParam('size', e.target.value)}>
                 {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>

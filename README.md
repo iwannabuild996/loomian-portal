@@ -11,6 +11,14 @@
 
 Vite reads `VITE_*` variables at build time, so redeploy after changing them.
 
+## 99acres leads
+
+Admin > 99acres shows the leads ("responses") from the 99acres seller account.
+
+1. Apply migration `0041_acres99.sql`, then run `supabase functions deploy acres99`.
+2. As an admin, open Admin > 99acres > Add login and paste the "Copy as cURL" of the `getAllResponsesV3` request (steps are shown there).
+3. Press **Sync now**. When 99acres ends the session, paste a fresh cURL.
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

@@ -5,6 +5,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import { RequireAuth } from './features/auth/RequireAuth';
 import { AppLayout } from './components/AppLayout';
 import { RequireRole } from './features/auth/RequireRole';
+import { Acres99Page } from './features/acres99/Acres99Page';
 import { AuditPage } from './features/admin/AuditPage';
 import { LeadImportPage } from './features/leads/import/LeadImportPage';
 import { LeadsPage } from './features/leads/LeadsPage';
@@ -27,7 +28,8 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <BrowserRouter>
+        {/* No transitions: the leads search box is bound to the URL, and a deferred update moves the cursor to the end. */}
+        <BrowserRouter useTransitions={false}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route element={<RequireAuth />}>
@@ -54,6 +56,7 @@ export default function App() {
                   <Route path="/admin/task-types" element={<TaskTypesPage />} />
                   <Route path="/admin/configurations" element={<ConfigurationsPage />} />
                   <Route path="/calls" element={<CallsPage />} />
+                  <Route path="/admin/99acres" element={<Acres99Page />} />
                   <Route path="/admin/audit" element={<AuditPage />} />
                 </Route>
                 <Route element={<RequireRole roles={['admin']} />}>
