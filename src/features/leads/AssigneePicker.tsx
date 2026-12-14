@@ -9,11 +9,13 @@ export function AssigneePicker({
   onChange,
   disabled = false,
   compact = false,
+  onOpenChange,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
   disabled?: boolean;
   compact?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const assignees = useAssignees();
   const [open, setOpen] = useState(false);
@@ -21,9 +23,17 @@ export function AssigneePicker({
 
   useEffect(() => {
     if (!open) return;
+    onOpenChange?.(true);
+    // 'click', not 'mousedown': closing can remove this row from a filtered list, and moving the
+    // rows before the click lands would make it miss what was clicked.
     const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('click', close);
+    return () => {
+      document.removeEventListener('click', close);
+      onOpenChange?.(false); // also runs if the dropdown is removed while open
+    };
+    // onOpenChange is a new function on every render; only opening and closing matter here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // Blocked users can't take new leads; keep them listed only while already assigned so they can be removed.

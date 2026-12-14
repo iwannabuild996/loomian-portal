@@ -7,7 +7,7 @@ import { LastStatusUpdate } from './LastStatusUpdate';
 import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, QUALITY_TONE, type Lead } from './types';
 
 /** One lead on phones and tablets, where the desktop table is too wide to use. Empty details are left out. */
-export function LeadCard({ lead: l, isStaff, actions }: { lead: Lead; isStaff: boolean; actions: ReactNode }) {
+export function LeadCard({ lead: l, isStaff, actions, onAssigningChange }: { lead: Lead; isStaff: boolean; actions: ReactNode; onAssigningChange?: (open: boolean) => void }) {
   const update = l.lead_status_log?.[0];
   const details: [string, ReactNode][] = [
     ['Budget', l.budget_min_lakhs == null && l.budget_max_lakhs == null ? '' : formatBudget(l.budget_min_lakhs, l.budget_max_lakhs)],
@@ -83,7 +83,7 @@ export function LeadCard({ lead: l, isStaff, actions }: { lead: Lead; isStaff: b
       )}
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2">
-        {isStaff && <AssigneeSelect leadId={l.id} value={l.lead_assignees.map((x) => x.profile_id)} compact />}
+        {isStaff && <AssigneeSelect leadId={l.id} value={l.lead_assignees.map((x) => x.profile_id)} compact onOpenChange={onAssigningChange} />}
         <div className="ml-auto">{actions}</div>
       </div>
     </li>

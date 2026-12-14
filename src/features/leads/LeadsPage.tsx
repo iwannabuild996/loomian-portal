@@ -46,6 +46,10 @@ export function LeadsPage() {
   const pageSize = PAGE_SIZES.find((n) => n === Number(params.get('size'))) ?? 25;
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
   const archive = useArchiveLead();
+  // The lead whose assignee dropdown is open stays listed even once it no longer matches the assignee
+  // filter, so that several people can be ticked.
+  const [assigningId, setAssigningId] = useState<string | null>(null);
+  const assigning = (id: string) => (open: boolean) => setAssigningId((current) => (open ? id : current === id ? null : current));
   const sources = useOptions('lead_sources', 'name', 'sort_order');
   const [editing, setEditing] = useState<Lead | 'new' | null>(null);
   const statuses = useOptions('lead_statuses', 'name', 'sort_order');
@@ -86,13 +90,13 @@ export function LeadsPage() {
         (!quality || l.quality === quality) &&
         (!source || l.lead_source_links.some((x) => x.lead_source_id === source)) &&
         (!status || l.status_id === status) &&
-        (!assignee || (assignee === 'none' ? !l.lead_assignees.length : l.lead_assignees.some((x) => x.profile_id === assignee))) &&
+        (!assignee || l.id === assigningId || (assignee === 'none' ? !l.lead_assignees.length : l.lead_assignees.some((x) => x.profile_id === assignee))) &&
         (!type || l.project_types.includes(type as ProjectType)) &&
         (!q ||
           l.contacts?.name.toLowerCase().includes(q) ||
           (digits && l.contacts?.contact_phones.some((p) => (p.country_code + p.number).includes(digits)))),
     );
-  }, [data, tab, search, quality, source, status, type, assignee]);
+  }, [data, tab, search, quality, source, status, type, assignee, assigningId]);
 
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const current = Math.min(page, pages);
@@ -194,7 +198,8 @@ export function LeadsPage() {
             <select aria-label="Assigned to" className={field} value={assignee} onChange={(e) => setParam('assignee', e.target.value)}>
               <option value="">All assignees</option>
               <option value="none">Unassigned</option>
-              {assignees.map((a) => <option key={a.id} value={a.id}>{assigneeName(a)}</option>)}
+              {/* Blocked staff are hidden; one already picked (from a saved link) stays so the dropdown matches the list. */}
+              {assignees.filter((a) => !a.disabled || a.id === assignee).map((a) => <option key={a.id} value={a.id}>{assigneeName(a)}</option>)}
             </select>
           )}
           <select aria-label="Project type" className={field} value={type} onChange={(e) => setParam('type', e.target.value)}>
@@ -211,7 +216,7 @@ export function LeadsPage() {
 
       <ul className="grid gap-2.5 md:grid-cols-2 lg:hidden">
         {pageRows.map((l) => (
-          <LeadCard key={l.id} lead={l} isStaff={isStaff} actions={actions(l)} />
+          <LeadCard key={l.id} lead={l} isStaff={isStaff} actions={actions(l)} onAssigningChange={assigning(l.id)} />
         ))}
       </ul>
 
@@ -260,7 +265,7 @@ export function LeadsPage() {
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${QUALITY_TONE[l.quality]}`}>{QUALITY_LABEL[l.quality]}</span>
                 </td>
                 <td className="px-4 py-2.5">{l.lead_source_links.length ? l.lead_source_links.map((x) => x.lead_sources?.name).filter(Boolean).join(', ') : '—'}</td>
-                {isStaff && <td className="whitespace-nowrap px-4 py-2.5"><AssigneeSelect leadId={l.id} value={l.lead_assignees.map((x) => x.profile_id)} compact /></td>}
+                {isStaff && <td className="whitespace-nowrap px-4 py-2.5"><AssigneeSelect leadId={l.id} value={l.lead_assignees.map((x) => x.profile_id)} compact onOpenChange={assigning(l.id)} /></td>}
                 <td className="whitespace-nowrap px-4 py-2.5 text-slate-500">{new Date(l.created_at).toLocaleDateString()}</td>
                 {canWrite && <td className="px-4 py-2.5">{actions(l)}</td>}
               </tr>
