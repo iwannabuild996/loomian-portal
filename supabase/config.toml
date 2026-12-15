@@ -1,0 +1,4 @@
+# Portals (Housing.com, 99acres) can't send a Supabase login, so this function skips the login check.
+# The secret token in its URL is the check instead. See functions/lead-webhook/index.ts.
+[functions.lead-webhook]
+verify_jwt = false

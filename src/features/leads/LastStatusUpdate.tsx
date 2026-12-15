@@ -1,6 +1,6 @@
 import type { Lead } from './types';
 
-/** The latest status log entry on the leads list: what changed, when, by whom, and its note. */
+/** The latest status log entry on the leads list: the status it was changed to, when, by whom, and its note. */
 export function LastStatusUpdate({ entry }: { entry: NonNullable<Lead['lead_status_log']>[number] | undefined }) {
   // A new lead's first entry has no previous status and usually no note: nothing has been updated yet.
   if (!entry || (!entry.from_status && !entry.note)) return null;
@@ -12,7 +12,6 @@ export function LastStatusUpdate({ entry }: { entry: NonNullable<Lead['lead_stat
         {who && ` · ${who}`}
       </div>
       <div className="break-words">
-        {entry.from_status && `${entry.from_status} → `}
         <b className="font-medium">{entry.to_status}</b>
       </div>
       {entry.note && <p className="line-clamp-2 break-words text-slate-600">{entry.note}</p>}

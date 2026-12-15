@@ -1,6 +1,6 @@
 // Receives leads pushed by portals (Housing.com, 99acres, ...) and stores each request as received.
-// Deploy WITHOUT login checks, since portals can't sign in (the secret token in the URL is the check):
-//   supabase functions deploy lead-webhook --no-verify-jwt
+// Login checks are off for this function in supabase/config.toml (portals can't sign in; the secret token in the URL is the check):
+//   supabase functions deploy lead-webhook
 // (after applying migration 0042_lead_webhooks.sql)
 //
 // URL to give a portal:  https://<your-domain>/api/leads/<source>/<token>  (vercel.json proxies it to this function;
