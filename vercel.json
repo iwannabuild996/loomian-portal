@@ -3,5 +3,10 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/api/leads/:source/:token",
+      "destination": "https://pauwscgfpatvuqfadbjh.supabase.co/functions/v1/lead-webhook/:source/:token"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }]
 }
