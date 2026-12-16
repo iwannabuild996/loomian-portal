@@ -52,7 +52,7 @@ export type Lead = {
   archived_at: string | null;
   lead_assignees: { profile_id: string; profiles: { full_name: string | null; email: string | null } | null }[];
   lead_statuses: { name: string } | null;
-  /** Only the latest entry is loaded on the leads list. */
+  /** Newest first. */
   lead_status_log?: Pick<StatusLogEntry, 'from_status' | 'to_status' | 'note' | 'changed_at' | 'profiles'>[];
 };
 

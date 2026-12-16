@@ -65,8 +65,7 @@ export function LeadsPage() {
         .select('*, contacts(name, email, contact_phones(id, country_code, number, has_whatsapp)), lead_source_links(lead_source_id, lead_sources(name)), lead_statuses(name), lead_assignees(profile_id, profiles(full_name, email)), lead_status_log(from_status, to_status, note, changed_at, profiles(full_name, email)), lead_builders(builder_id, is_enquired, builders(name)), lead_locations(location_id, locations(name))')
         .order('created_at', { ascending: false })
         .order('id') // imported leads share one created_at
-        .order('changed_at', { referencedTable: 'lead_status_log', ascending: false })
-        .limit(1, { referencedTable: 'lead_status_log' })
+        .order('changed_at', { referencedTable: 'lead_status_log', ascending: false }) // all entries, so search covers older notes
         .range(from, to));
       return data as unknown as Lead[];
     },
@@ -83,7 +82,8 @@ export function LeadsPage() {
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const digits = q.replace(/\D/g, '');
+    // Phones are matched only when the search looks like a number, so "2 bhk" does not match every phone with a 2.
+    const digits = /^[\d\s()+-]+$/.test(q) ? q.replace(/\D/g, '') : '';
     return data.filter(
       (l) =>
         (tab === 'archived' ? !!l.archived_at : !l.archived_at) &&
@@ -93,7 +93,8 @@ export function LeadsPage() {
         (!assignee || l.id === assigningId || (assignee === 'none' ? !l.lead_assignees.length : l.lead_assignees.some((x) => x.profile_id === assignee))) &&
         (!type || l.project_types.includes(type as ProjectType)) &&
         (!q ||
-          l.contacts?.name.toLowerCase().includes(q) ||
+          [l.contacts?.name, l.enquiry, l.requirement, l.remarks, l.lead_statuses?.name, ...(l.lead_status_log ?? []).map((e) => e.note)]
+            .some((text) => text?.toLowerCase().includes(q)) ||
           (digits && l.contacts?.contact_phones.some((p) => (p.country_code + p.number).includes(digits)))),
     );
   }, [data, tab, search, quality, source, status, type, assignee, assigningId]);
@@ -171,7 +172,7 @@ export function LeadsPage() {
 
       <div className="mb-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
         <div className="flex gap-2">
-          <input type="search" className={`${field} min-w-0 flex-1`} placeholder="Search name or phone" value={search} onChange={(e) => setParam('q', e.target.value)} />
+          <input type="search" className={`${field} min-w-0 flex-1`} placeholder="Search leads" title="Name, phone, enquiry, requirement, remarks, status notes or status" value={search} onChange={(e) => setParam('q', e.target.value)} />
           <button
             type="button"
             aria-expanded={showFilters}
