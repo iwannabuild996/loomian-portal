@@ -7,6 +7,7 @@ import { canEditLeads, useAuth } from '../auth/AuthProvider';
 import { field, friendlyError } from '../admin/ResourcePage';
 import { useOptions } from '../admin/useOptions';
 import { TaskForm } from './TaskForm';
+import { TaskOwners } from './TaskOwners';
 import { dueGroup, formatDue, TASK_SELECT, type DueGroup, type Task } from './types';
 import { useTaskActions } from './useTaskActions';
 
@@ -19,6 +20,7 @@ const GROUPS: { key: DueGroup; label: string; tone: string }[] = [
 export function TasksPage() {
   const { role } = useAuth();
   const canWrite = canEditLeads(role);
+  const isAdmin = role === 'admin';
   const types = useOptions('task_types', 'name', 'sort_order');
   const [tab, setTab] = useState<'pending' | 'done'>('pending');
   const [typeId, setTypeId] = useState('');
@@ -28,7 +30,7 @@ export function TasksPage() {
   const { data = [], isLoading, error } = useQuery({
     queryKey: ['tasks', tab],
     queryFn: async () => {
-      let q = supabase.from('lead_tasks').select(`${TASK_SELECT}, leads(contacts(name))`);
+      let q = supabase.from('lead_tasks').select(TASK_SELECT);
       q = tab === 'pending' ? q.is('completed_at', null).order('due_at') : q.not('completed_at', 'is', null).order('completed_at', { ascending: false }).limit(200);
       const { data, error } = await q;
       if (error) throw error;
@@ -58,6 +60,7 @@ export function TasksPage() {
           ? <Link to={`/leads/${t.lead_id}`} className="text-indigo-600 hover:underline">{t.leads?.contacts?.name ?? 'Lead'}</Link>
           : <span className="text-slate-400">—</span>}
       </td>
+      {isAdmin && <td className="px-4 py-2.5"><TaskOwners task={t} /></td>}
       <td className="whitespace-pre-wrap px-4 py-2.5 text-slate-600">{t.notes || '—'}</td>
       {canWrite && (
         <td className="px-4 py-2.5">
@@ -80,7 +83,7 @@ export function TasksPage() {
     <thead className="bg-slate-100">
       <tr>
         {canWrite && <th className="w-10 px-4 py-2.5" />}
-        {['Due', 'Task', 'Lead', 'Notes'].map((h) => (
+        {['Due', 'Task', 'Lead', ...(isAdmin ? ['Owner'] : []), 'Notes'].map((h) => (
           <th key={h} className="whitespace-nowrap px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{h}</th>
         ))}
         {canWrite && <th className="w-24 px-4 py-2.5" />}

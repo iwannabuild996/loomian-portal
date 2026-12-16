@@ -1,3 +1,5 @@
+type Person = { id: string; full_name: string | null; email: string | null };
+
 export type Task = {
   id: string;
   lead_id: string | null;
@@ -6,10 +8,12 @@ export type Task = {
   notes: string | null;
   completed_at: string | null;
   task_types: { name: string } | null;
-  leads?: { contacts: { name: string } | null } | null;
+  creator: Person | null;
+  leads: { contacts: { name: string } | null; lead_assignees: { profiles: Person | null }[] } | null;
 };
 
-export const TASK_SELECT = '*, task_types(name)';
+export const TASK_SELECT =
+  '*, task_types(name), creator:profiles!created_by(id, full_name, email), leads(contacts(name), lead_assignees(profiles(id, full_name, email)))';
 
 /** ISO timestamp -> value for <input type="datetime-local"> in the user's timezone. */
 export function toLocalInput(iso: string): string {

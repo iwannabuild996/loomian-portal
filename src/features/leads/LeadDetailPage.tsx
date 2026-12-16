@@ -8,6 +8,7 @@ import { canEditLeads, useAuth } from '../auth/AuthProvider';
 import { field, friendlyError } from '../admin/ResourcePage';
 import { useOptions } from '../admin/useOptions';
 import { TaskForm } from '../tasks/TaskForm';
+import { TaskOwners } from '../tasks/TaskOwners';
 import { dueGroup, formatDue, TASK_SELECT, type Task } from '../tasks/types';
 import { useTaskActions } from '../tasks/useTaskActions';
 import { LeadCallRecordings } from '../calls/LeadCallRecordings';
@@ -277,6 +278,7 @@ export function LeadDetailPage() {
                   <div className={`flex-1 ${t.completed_at ? 'text-slate-400 line-through' : ''}`}>
                     <p className="font-medium">{t.task_types?.name}</p>
                     {t.notes && <p className="whitespace-pre-wrap">{t.notes}</p>}
+                    {role === 'admin' && <div className="mt-1 text-xs"><TaskOwners task={t} /></div>}
                   </div>
                   <span className={`whitespace-nowrap text-xs ${overdue ? 'font-semibold text-red-700' : 'text-slate-500'}`}>
                     {overdue && 'Overdue · '}{formatDue(t.due_at)}
