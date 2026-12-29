@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BuilderList } from './BuilderList';
-import { Archive, ArchiveRestore, ArrowLeft, Mail, MessageCircle, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, Mail, Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { canEditLeads, useAuth } from '../auth/AuthProvider';
 import { field, friendlyError } from '../admin/ResourcePage';
@@ -13,6 +13,7 @@ import { dueGroup, formatDue, TASK_SELECT, type Task } from '../tasks/types';
 import { useTaskActions } from '../tasks/useTaskActions';
 import { LeadCallRecordings } from '../calls/LeadCallRecordings';
 import { LeadForm } from './LeadForm';
+import { PhoneActions } from './PhoneActions';
 import { AssigneeSelect } from './AssigneeSelect';
 import { useArchiveLead } from './useArchiveLead';
 import { StatusLogForm } from './StatusLogForm';
@@ -129,15 +130,15 @@ export function LeadDetailPage() {
       {back}
       {archive.error && <p role="alert" className="mb-3 text-sm text-red-600">{friendlyError(archive.error)}</p>}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{lead.contacts?.name}</h1>
+        <div className="min-w-0 max-w-full">
+          <h1 className="break-words text-2xl font-semibold">{lead.contacts?.name}</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-slate-500">
             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${QUALITY_TONE[lead.quality]}`}>{QUALITY_LABEL[lead.quality]}</span>
             Added {new Date(lead.created_at).toLocaleDateString()}
             {lead.archived_at && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">Archived {new Date(lead.archived_at).toLocaleDateString()}</span>}
           </p>
           {isStaff && (
-            <label className="mt-2 flex items-center gap-2 text-sm text-slate-500">
+            <label className="mt-2 flex flex-col items-start gap-1 text-sm text-slate-500 sm:flex-row sm:items-center sm:gap-2">
               Assigned to
               <AssigneeSelect leadId={lead.id} value={lead.lead_assignees.map((x) => x.profile_id)} />
             </label>
@@ -164,20 +165,8 @@ export function LeadDetailPage() {
           <h2 className="mb-3 font-semibold">Contact</h2>
           <ul className="space-y-2 text-sm">
             {lead.contacts?.contact_phones.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-3">
-                <a href={`tel:${p.country_code}${p.number}`} className="flex items-center gap-1 hover:underline">
-                  <Phone className="size-4 text-slate-500" /> {p.country_code} {p.number}
-                </a>
-                {p.has_whatsapp && (
-                  <a
-                    href={`https://wa.me/${p.country_code.slice(1)}${p.number}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-1 text-green-700 hover:underline"
-                  >
-                    <MessageCircle className="size-4" /> WhatsApp
-                  </a>
-                )}
+              <li key={p.id} className="sm:max-w-xs">
+                <PhoneActions countryCode={p.country_code} number={p.number} />
               </li>
             ))}
             {lead.contacts?.email && (
@@ -197,7 +186,7 @@ export function LeadDetailPage() {
           </p>
           {canWrite && (
             <div className="flex flex-wrap items-center gap-2">
-              <select aria-label="New status" className={`${field} !w-auto`} value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
+              <select aria-label="New status" className={`${field} min-w-0 sm:!w-auto sm:max-w-full`} value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
                 <option value="">Change status to…</option>
                 {statuses.filter((s) => s.value !== lead.status_id).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>

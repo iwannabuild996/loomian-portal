@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Phone } from 'lucide-react';
 import { AssigneeSelect } from './AssigneeSelect';
 import { BuilderList } from './BuilderList';
 import { LastStatusUpdate } from './LastStatusUpdate';
+import { PhoneActions } from './PhoneActions';
 import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, QUALITY_TONE, type Lead } from './types';
 
 /** One lead on phones and tablets, where the desktop table is too wide to use. Empty details are left out. */
@@ -33,24 +33,7 @@ export function LeadCard({ lead: l, isStaff, actions, onAssigningChange }: { lea
         </div>
       </div>
 
-      {l.contacts?.contact_phones.map((p) => (
-        <div key={p.id} className="flex gap-2">
-          <a href={`tel:${p.country_code}${p.number}`} className="flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg font-medium ring-1 ring-slate-300 active:bg-slate-100">
-            <Phone className="size-4 text-indigo-600" /> {p.country_code} {p.number}
-          </a>
-          {p.has_whatsapp && (
-            <a
-              href={`https://wa.me/${(p.country_code + p.number).replace(/\D/g, '')}`}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`WhatsApp ${p.country_code} ${p.number}`}
-              className="flex min-h-10 w-12 items-center justify-center rounded-lg text-green-600 ring-1 ring-slate-300 active:bg-slate-100"
-            >
-              <MessageCircle className="size-5" />
-            </a>
-          )}
-        </div>
-      ))}
+      {l.contacts?.contact_phones.map((p) => <PhoneActions key={p.id} countryCode={p.country_code} number={p.number} />)}
 
       {update && (update.from_status || update.note) && (
         <div className="rounded-lg bg-slate-50 px-2 py-1.5">
