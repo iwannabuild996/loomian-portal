@@ -14,7 +14,7 @@ import { downloadSample } from './import/download';
 import { AssigneeSelect } from './AssigneeSelect';
 import { useArchiveLead } from './useArchiveLead';
 import { assigneeName, useAssignees } from './useAssignees';
-import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, QUALITY_TONE, type Lead, type ProjectType, type Quality } from './types';
+import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, QUALITY_TONE, type CompletionType, type Lead, type ProjectType, type Quality } from './types';
 
 const PAGE_SIZES = [10, 25, 50, 100, 200];
 const SEARCH_DELAY_MS = 300;
@@ -56,6 +56,7 @@ export function LeadsPage() {
   const source = params.get('source') ?? '';
   const assignee = params.get('assignee') ?? '';
   const type = params.get('type') ?? '';
+  const looking = params.get('looking') ?? '';
   const pageSize = PAGE_SIZES.find((n) => n === Number(params.get('size'))) ?? 25;
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
   const archive = useArchiveLead();
@@ -68,7 +69,7 @@ export function LeadsPage() {
   const statuses = useOptions('lead_statuses', 'name', 'sort_order');
   // Phones only: the filter dropdowns stay folded away so the leads are visible without scrolling.
   const [showFilters, setShowFilters] = useState(false);
-  const activeFilters = [status, quality, source, assignee, type].filter(Boolean).length;
+  const activeFilters = [status, quality, source, assignee, type, looking].filter(Boolean).length;
 
   // One page at a time: searching, filtering and counting happen in the database (search_leads).
   const filters = {
@@ -80,6 +81,7 @@ export function LeadsPage() {
     p_assignee: assignee && assignee !== 'none' ? assignee : null,
     p_unassigned: assignee === 'none',
     p_type: type || null,
+    p_looking: looking || null,
     p_keep: assignee ? assigningId : null,
   };
   const { data, isLoading, isPlaceholderData, error } = useQuery({
@@ -198,7 +200,7 @@ export function LeadsPage() {
         ))}
       </div>
 
-      <div className="mb-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="mb-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
         <div className="flex gap-2">
           <input type="search" className={`${field} min-w-0 flex-1`} placeholder="Search leads" title="Name, phone, enquiry, requirement, remarks, status notes or status" value={search} onChange={(e) => setParam('q', e.target.value)} />
           <button
@@ -234,6 +236,10 @@ export function LeadsPage() {
           <select aria-label="Project type" className={field} value={type} onChange={(e) => setParam('type', e.target.value)}>
             <option value="">All types</option>
             {(Object.keys(PROJECT_TYPE_LABEL) as ProjectType[]).map((t) => <option key={t} value={t}>{PROJECT_TYPE_LABEL[t]}</option>)}
+          </select>
+          <select aria-label="Looking for" className={field} value={looking} onChange={(e) => setParam('looking', e.target.value)}>
+            <option value="">Looking for: any</option>
+            {(Object.keys(COMPLETION_LABEL) as CompletionType[]).map((c) => <option key={c} value={c}>{COMPLETION_LABEL[c]}</option>)}
           </select>
         </div>
       </div>
