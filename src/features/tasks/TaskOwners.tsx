@@ -1,13 +1,9 @@
 import { assigneeName } from '../leads/useAssignees';
-import type { Task } from './types';
+import { taskOwners, type Task } from './types';
 
-/**
- * Who a task belongs to: the people assigned to its lead, or whoever added it when there is no lead
- * or nobody is assigned. The person who added it is also named when they are not one of the owners.
- */
+/** Who a task belongs to. The person who added it is also named when they are not one of the owners. */
 export function TaskOwners({ task }: { task: Task }) {
-  const assigned = task.leads?.lead_assignees.flatMap((a) => a.profiles ?? []) ?? [];
-  const owners = assigned.length ? assigned : task.creator ? [task.creator] : [];
+  const owners = taskOwners(task);
   const { creator } = task;
   const addedBy = creator && !owners.some((o) => o.id === creator.id) ? creator : null;
 

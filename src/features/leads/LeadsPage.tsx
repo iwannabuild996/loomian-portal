@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, MessageCircle, Pencil, Plus, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { fetchAll } from '../../lib/fetchAll';
 import { canEditLeads, useAuth } from '../auth/AuthProvider';
 import { field, friendlyError } from '../admin/ResourcePage';
 import { useOptions } from '../admin/useOptions';
@@ -18,6 +17,20 @@ import { assigneeName, useAssignees } from './useAssignees';
 import { CATEGORY_LABEL, COMPLETION_LABEL, formatBudget, PROJECT_TYPE_LABEL, QUALITY_LABEL, QUALITY_TONE, type Lead, type ProjectType, type Quality } from './types';
 
 const PAGE_SIZES = [10, 25, 50, 100, 200];
+const SEARCH_DELAY_MS = 300;
+
+const LEAD_SELECT =
+  '*, contacts(name, email, contact_phones(id, country_code, number, has_whatsapp)), lead_source_links(lead_source_id, lead_sources(name)), lead_statuses(name), lead_assignees(profile_id, profiles(full_name, email)), lead_status_log(from_status, to_status, note, changed_at, profiles(full_name, email)), lead_builders(builder_id, is_enquired, builders(name)), lead_locations(location_id, locations(name))';
+
+/** The value once it has stopped changing, so that typing does not query on every key press. */
+function useDebounced(value: string, delay: number) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return settled;
+}
 
 export function LeadsPage() {
   const qc = useQueryClient();
@@ -57,17 +70,50 @@ export function LeadsPage() {
   const [showFilters, setShowFilters] = useState(false);
   const activeFilters = [status, quality, source, assignee, type].filter(Boolean).length;
 
-  const { data = [], isLoading, error } = useQuery({
-    queryKey: ['leads'],
+  // One page at a time: searching, filtering and counting happen in the database (search_leads).
+  const filters = {
+    p_archived: tab === 'archived',
+    p_search: useDebounced(search.trim(), SEARCH_DELAY_MS),
+    p_status: status || null,
+    p_quality: quality || null,
+    p_source: source || null,
+    p_assignee: assignee && assignee !== 'none' ? assignee : null,
+    p_unassigned: assignee === 'none',
+    p_type: type || null,
+    p_keep: assignee ? assigningId : null,
+  };
+  const { data, isLoading, isPlaceholderData, error } = useQuery({
+    queryKey: ['leads', 'list', filters, page, pageSize],
+    placeholderData: keepPreviousData, // the old rows stay up while the next ones load
     queryFn: async () => {
-      const data = await fetchAll((from, to) => supabase
-        .from('leads')
-        .select('*, contacts(name, email, contact_phones(id, country_code, number, has_whatsapp)), lead_source_links(lead_source_id, lead_sources(name)), lead_statuses(name), lead_assignees(profile_id, profiles(full_name, email)), lead_status_log(from_status, to_status, note, changed_at, profiles(full_name, email)), lead_builders(builder_id, is_enquired, builders(name)), lead_locations(location_id, locations(name))')
-        .order('created_at', { ascending: false })
-        .order('id') // imported leads share one created_at
-        .order('changed_at', { referencedTable: 'lead_status_log', ascending: false }) // all entries, so search covers older notes
-        .range(from, to));
-      return data as unknown as Lead[];
+      const fetchPage = (n: number) =>
+        supabase
+          .rpc('search_leads', filters, { count: 'exact' })
+          .select(LEAD_SELECT)
+          .order('created_at', { ascending: false })
+          .order('id') // imported leads share one created_at
+          .order('changed_at', { referencedTable: 'lead_status_log', ascending: false })
+          .limit(1, { referencedTable: 'lead_status_log' }) // only the latest is shown
+          .range((n - 1) * pageSize, n * pageSize - 1);
+      let shown = page;
+      let result = await fetchPage(shown);
+      // Past the end (the last lead on the last page was archived, or an old link): show the last page.
+      if (page > 1 && (result.error?.code === 'PGRST103' || result.data?.length === 0)) {
+        const first = await fetchPage(1);
+        shown = Math.max(1, Math.ceil((first.count ?? 0) / pageSize));
+        result = shown > 1 ? await fetchPage(shown) : first;
+      }
+      if (result.error) throw result.error;
+      return { leads: result.data as unknown as Lead[], total: result.count ?? 0, page: shown };
+    },
+  });
+  const { data: counts } = useQuery({
+    queryKey: ['leads', 'counts'],
+    queryFn: async () => {
+      const count = () => supabase.from('leads').select('id', { count: 'exact', head: true });
+      const [active, archived] = await Promise.all([count().is('archived_at', null), count().not('archived_at', 'is', null)]);
+      if (active.error || archived.error) throw active.error ?? archived.error;
+      return { active: active.count ?? 0, archived: archived.count ?? 0 };
     },
   });
 
@@ -80,29 +126,11 @@ export function LeadsPage() {
     onSuccess: () => qc.invalidateQueries(),
   });
 
-  const rows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    // Phones are matched only when the search looks like a number, so "2 bhk" does not match every phone with a 2.
-    const digits = /^[\d\s()+-]+$/.test(q) ? q.replace(/\D/g, '') : '';
-    return data.filter(
-      (l) =>
-        (tab === 'archived' ? !!l.archived_at : !l.archived_at) &&
-        (!quality || l.quality === quality) &&
-        (!source || l.lead_source_links.some((x) => x.lead_source_id === source)) &&
-        (!status || l.status_id === status) &&
-        (!assignee || l.id === assigningId || (assignee === 'none' ? !l.lead_assignees.length : l.lead_assignees.some((x) => x.profile_id === assignee))) &&
-        (!type || l.project_types.includes(type as ProjectType)) &&
-        (!q ||
-          [l.contacts?.name, l.enquiry, l.requirement, l.remarks, l.lead_statuses?.name, ...(l.lead_status_log ?? []).map((e) => e.note)]
-            .some((text) => text?.toLowerCase().includes(q)) ||
-          (digits && l.contacts?.contact_phones.some((p) => (p.country_code + p.number).includes(digits)))),
-    );
-  }, [data, tab, search, quality, source, status, type, assignee, assigningId]);
-
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const current = Math.min(page, pages);
+  const pageRows = data?.leads ?? [];
+  const total = data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const current = data?.page ?? page;
   const start = (current - 1) * pageSize;
-  const pageRows = rows.slice(start, start + pageSize);
   const goToPage = (next: number) => {
     setParam('page', next > 1 ? String(next) : '');
     window.scrollTo({ top: 0 });
@@ -163,7 +191,7 @@ export function LeadsPage() {
       </div>
 
       <div className="mb-4 flex w-fit rounded-lg bg-slate-100 p-1 text-sm">
-        {([['active', 'Active', data.filter((l) => !l.archived_at).length], ['archived', 'Archived', data.filter((l) => l.archived_at).length]] as const).map(([key, text, count]) => (
+        {([['active', 'Active', counts?.active], ['archived', 'Archived', counts?.archived]] as const).map(([key, text, count]) => (
           <button key={key} onClick={() => setParam('tab', key === 'archived' ? key : '')} className={`rounded-md px-3 py-1 font-medium ${tab === key ? 'bg-white shadow-sm' : 'text-slate-500'}`}>
             {text} <span className="text-slate-400">{count}</span>
           </button>
@@ -215,13 +243,13 @@ export function LeadsPage() {
       {archive.error && <p role="alert" className="mb-3 text-sm text-red-600">{friendlyError(archive.error)}</p>}
       {del.error && <p role="alert" className="mb-3 text-sm text-red-600">Delete failed: {friendlyError(del.error)}</p>}
 
-      <ul className="grid gap-2.5 md:grid-cols-2 lg:hidden">
+      <ul aria-busy={isPlaceholderData} className={`grid gap-2.5 md:grid-cols-2 lg:hidden ${isPlaceholderData ? 'opacity-60' : ''}`}>
         {pageRows.map((l) => (
           <LeadCard key={l.id} lead={l} isStaff={isStaff} actions={actions(l)} onAssigningChange={assigning(l.id)} />
         ))}
       </ul>
 
-      <div className="hidden overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200 lg:block">
+      <div aria-busy={isPlaceholderData} className={`hidden overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200 lg:block ${isPlaceholderData ? 'opacity-60' : ''}`}>
         <table className="w-full border-collapse text-sm">
           <thead className="bg-slate-100">
             <tr>
@@ -274,11 +302,11 @@ export function LeadsPage() {
           </tbody>
         </table>
       </div>
-      {!isLoading && rows.length === 0 && <p className="p-6 text-center text-slate-500">{tab === 'archived' ? 'No archived leads.' : 'No leads found.'}</p>}
+      {data && total === 0 && <p className="p-6 text-center text-slate-500">{tab === 'archived' ? 'No archived leads.' : 'No leads found.'}</p>}
 
-      {rows.length > 0 && (
+      {total > 0 && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
-          <span>Showing {start + 1}–{start + pageRows.length} of {rows.length}</span>
+          <span>Showing {start + 1}–{start + pageRows.length} of {total}</span>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2">
               Per page
@@ -287,9 +315,9 @@ export function LeadsPage() {
               </select>
             </label>
             <div className="flex items-center gap-1">
-              <button aria-label="Previous page" disabled={current <= 1} onClick={() => goToPage(current - 1)} className="rounded p-2.5 hover:bg-slate-200 lg:p-1.5 disabled:opacity-40 disabled:hover:bg-transparent"><ChevronLeft className="size-4" /></button>
+              <button aria-label="Previous page" disabled={isPlaceholderData || current <= 1} onClick={() => goToPage(current - 1)} className="rounded p-2.5 hover:bg-slate-200 lg:p-1.5 disabled:opacity-40 disabled:hover:bg-transparent"><ChevronLeft className="size-4" /></button>
               <span className="px-1">Page {current} of {pages}</span>
-              <button aria-label="Next page" disabled={current >= pages} onClick={() => goToPage(current + 1)} className="rounded p-2.5 hover:bg-slate-200 lg:p-1.5 disabled:opacity-40 disabled:hover:bg-transparent"><ChevronRight className="size-4" /></button>
+              <button aria-label="Next page" disabled={isPlaceholderData || current >= pages} onClick={() => goToPage(current + 1)} className="rounded p-2.5 hover:bg-slate-200 lg:p-1.5 disabled:opacity-40 disabled:hover:bg-transparent"><ChevronRight className="size-4" /></button>
             </div>
           </div>
         </div>

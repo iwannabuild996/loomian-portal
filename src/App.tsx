@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { LoginPage } from './features/auth/LoginPage';
@@ -34,12 +34,13 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppLayout />}>
+                <Route path="/" element={<Navigate to="/leads" replace />} />
                 <Route path="/leads" element={<LeadsPage />} />
                 <Route path="/leads/:id" element={<LeadDetailPage />} />
                 <Route path="/tasks" element={<TasksPage />} />
                 <Route path="/meetings" element={<MeetingsPage />} />
                 <Route element={<RequireRole roles={['admin', 'editor', 'viewer']} redirectTo="/leads" />}>
-                  <Route path="/" element={<InventoryPage />} />
+                  <Route path="/inventory" element={<InventoryPage />} />
                   <Route path="/projects/:id" element={<ProjectDetailPage />} />
                 </Route>
                 <Route path="/settings" element={<SettingsPage />} />

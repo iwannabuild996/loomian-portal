@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { fetchAll } from '../../lib/fetchAll';
 import { canEditLeads, useAuth } from '../auth/AuthProvider';
 import { field, friendlyError } from '../admin/ResourcePage';
 import { useOptions } from '../admin/useOptions';
+import { assigneeName, useAssignees } from '../leads/useAssignees';
 import { TaskForm } from './TaskForm';
 import { TaskOwners } from './TaskOwners';
-import { dueGroup, formatDue, TASK_SELECT, type DueGroup, type Task } from './types';
+import { dueGroup, formatDue, TASK_SELECT, taskOwners, type DueGroup, type Task } from './types';
 import { useTaskActions } from './useTaskActions';
 
 const GROUPS: { key: DueGroup; label: string; tone: string }[] = [
@@ -17,6 +19,8 @@ const GROUPS: { key: DueGroup; label: string; tone: string }[] = [
   { key: 'upcoming', label: 'Upcoming', tone: 'text-slate-700' },
 ];
 
+const DONE_SHOWN = 200;
+
 export function TasksPage() {
   const { role } = useAuth();
   const canWrite = canEditLeads(role);
@@ -24,21 +28,39 @@ export function TasksPage() {
   const types = useOptions('task_types', 'name', 'sort_order');
   const [tab, setTab] = useState<'pending' | 'done'>('pending');
   const [typeId, setTypeId] = useState('');
+  const [search, setSearch] = useState('');
+  const [ownerId, setOwnerId] = useState('');
+  const assignees = useAssignees(isAdmin);
   const [editing, setEditing] = useState<Task | 'new' | null>(null);
   const { toggle, remove } = useTaskActions();
 
   const { data = [], isLoading, error } = useQuery({
     queryKey: ['tasks', tab],
     queryFn: async () => {
-      let q = supabase.from('lead_tasks').select(TASK_SELECT);
-      q = tab === 'pending' ? q.is('completed_at', null).order('due_at') : q.not('completed_at', 'is', null).order('completed_at', { ascending: false }).limit(200);
-      const { data, error } = await q;
-      if (error) throw error;
+      // Every row is read, so that search and filters cover older tasks too.
+      const data = await fetchAll((from, to) => {
+        const q = supabase.from('lead_tasks').select(TASK_SELECT);
+        const filtered = tab === 'pending' ? q.is('completed_at', null).order('due_at') : q.not('completed_at', 'is', null).order('completed_at', { ascending: false });
+        return filtered.order('id').range(from, to);
+      });
       return data as unknown as Task[];
     },
   });
 
-  const rows = data.filter((t) => !typeId || t.task_type_id === typeId);
+  const q = search.trim().toLowerCase();
+  // Phones are matched only when the search looks like a number, as on the Leads page.
+  const digits = /^[\d\s()+-]+$/.test(q) ? q.replace(/\D/g, '') : '';
+  const matches = data.filter(
+    (t) =>
+      (!typeId || t.task_type_id === typeId) &&
+      (!ownerId || taskOwners(t).some((o) => o.id === ownerId)) &&
+      (!q ||
+        [t.leads?.contacts?.name, t.task_types?.name, t.notes].some((text) => text?.toLowerCase().includes(q)) ||
+        (digits && t.leads?.contacts?.contact_phones.some((p) => (p.country_code + p.number).includes(digits)))),
+  );
+  // Completed tasks pile up, so only the latest matches are drawn.
+  const rows = tab === 'done' ? matches.slice(0, DONE_SHOWN) : matches;
+  const filtering = !!(q || typeId || ownerId);
 
   const row = (t: Task) => (
     <tr key={t.id} className="border-t border-slate-200 align-top hover:bg-slate-50">
@@ -117,10 +139,26 @@ export function TasksPage() {
             </button>
           ))}
         </div>
+        <input
+          type="search"
+          aria-label="Search tasks"
+          className={`${field} sm:!w-64`}
+          placeholder="Search tasks"
+          title="Lead name, phone, task or notes"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         <select aria-label="Task type" className={`${field} !w-auto`} value={typeId} onChange={(e) => setTypeId(e.target.value)}>
           <option value="">All task types</option>
           {types.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
+        {isAdmin && (
+          <select aria-label="Lead owner" className={`${field} !w-auto`} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+            <option value="">All lead owners</option>
+            {/* Blocked staff stay listed: their old tasks are still on this page. */}
+            {assignees.map((a) => <option key={a.id} value={a.id}>{assigneeName(a)}</option>)}
+          </select>
+        )}
       </div>
 
       {isLoading && <p className="text-slate-500">Loading…</p>}
@@ -141,12 +179,12 @@ export function TasksPage() {
               </section>
             );
           })}
-          {!isLoading && rows.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-slate-500 shadow-sm ring-1 ring-slate-200">No pending tasks.</p>}
+          {!isLoading && rows.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-slate-500 shadow-sm ring-1 ring-slate-200">{filtering ? 'No matching tasks.' : 'No pending tasks.'}</p>}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
           <table className="w-full border-collapse text-sm">{head}<tbody>{rows.map(row)}</tbody></table>
-          {!isLoading && rows.length === 0 && <p className="p-6 text-center text-slate-500">No completed tasks.</p>}
+          {!isLoading && rows.length === 0 && <p className="p-6 text-center text-slate-500">{filtering ? 'No matching tasks.' : 'No completed tasks.'}</p>}
         </div>
       )}
 

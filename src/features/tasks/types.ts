@@ -9,11 +9,17 @@ export type Task = {
   completed_at: string | null;
   task_types: { name: string } | null;
   creator: Person | null;
-  leads: { contacts: { name: string } | null; lead_assignees: { profiles: Person | null }[] } | null;
+  leads: { contacts: { name: string; contact_phones: { country_code: string; number: string }[] } | null; lead_assignees: { profiles: Person | null }[] } | null;
 };
 
 export const TASK_SELECT =
-  '*, task_types(name), creator:profiles!created_by(id, full_name, email), leads(contacts(name), lead_assignees(profiles(id, full_name, email)))';
+  '*, task_types(name), creator:profiles!created_by(id, full_name, email), leads(contacts(name, contact_phones(country_code, number)), lead_assignees(profiles(id, full_name, email)))';
+
+/** The people assigned to the task's lead, or whoever added it when there is no lead or nobody is assigned. */
+export function taskOwners(task: Task): Person[] {
+  const assigned = task.leads?.lead_assignees.flatMap((a) => a.profiles ?? []) ?? [];
+  return assigned.length ? assigned : task.creator ? [task.creator] : [];
+}
 
 /** ISO timestamp -> value for <input type="datetime-local"> in the user's timezone. */
 export function toLocalInput(iso: string): string {

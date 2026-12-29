@@ -78,7 +78,7 @@ export function ProjectDetailPage() {
 
   if (isLoading) return <p className="text-slate-500">Loading…</p>;
   if (error) return <p role="alert" className="text-red-600">Failed to load: {error.message}</p>;
-  if (!data?.project) return <p className="text-slate-500">Project not found. <Link className="text-indigo-600 underline" to="/">Back to inventory</Link></p>;
+  if (!data?.project) return <p className="text-slate-500">Project not found. <Link className="text-indigo-600 underline" to="/inventory">Back to inventory</Link></p>;
 
   const { project: p, types, files } = data;
   const byKind = (kind: string) => files.filter((f) => f.kind === kind);
@@ -92,7 +92,7 @@ export function ProjectDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-indigo-600">
+      <Link to="/inventory" className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-indigo-600">
         <ArrowLeft className="size-4" /> Inventory
       </Link>
 

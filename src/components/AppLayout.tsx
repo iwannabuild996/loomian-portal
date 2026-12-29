@@ -6,7 +6,7 @@ import { useAuth, type Role } from '../features/auth/AuthProvider';
 type NavItem = { to: string; label: string; icon: LucideIcon; roles?: Role[] };
 
 const nav: NavItem[] = [
-  { to: '/', label: 'Inventory', icon: Building2, roles: ['admin', 'editor', 'viewer'] },
+  { to: '/inventory', label: 'Inventory', icon: Building2, roles: ['admin', 'editor', 'viewer'] },
   { to: '/leads', label: 'Leads', icon: Target },
   { to: '/tasks', label: 'Tasks', icon: CalendarCheck },
   { to: '/meetings', label: 'Meetings', icon: CalendarClock },
